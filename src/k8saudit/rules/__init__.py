@@ -5,9 +5,9 @@ from __future__ import annotations
 from k8saudit.config import Config
 from k8saudit.events import Event
 from k8saudit.findings import Finding, Rule
-from k8saudit.rules import anonymous, sessions
+from k8saudit.rules import anonymous, sessions, workloads
 
-MODULES = (sessions, anonymous)
+MODULES = (sessions, anonymous, workloads)
 
 RULES: dict[str, Rule] = {r.id: r for m in MODULES for r in m.RULES}
 
