@@ -1,5 +1,7 @@
 """End to end over the generated fixtures. See scripts/make_fixtures.py."""
 
+import filecmp
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -32,3 +34,15 @@ def test_attack_chain_triggers(loaded, rule):
 def test_morning_before_attack_is_clean(loaded):
     morning = [e for e in loaded["attack_chain"] if e.time.hour < 21]
     assert rules.run(morning, Config()) == []
+
+
+def test_fixtures_are_reproducible(tmp_path):
+    script = Path(__file__).parent.parent / "scripts" / "make_fixtures.py"
+    spec = importlib.util.spec_from_file_location("make_fixtures", script)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.OUT = tmp_path / "tests" / "fixtures"
+    mod.main()
+    committed = Path(__file__).parent / "fixtures"
+    for f in sorted(mod.OUT.iterdir()):
+        assert filecmp.cmp(f, committed / f.name, shallow=False), f.name
