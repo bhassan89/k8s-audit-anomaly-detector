@@ -21,6 +21,10 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
+# Later stages carry more information (response code, response object), so
+# when one request is logged at several stages the latest one wins.
+STAGE_RANK = {"RequestReceived": 0, "ResponseStarted": 1, "Panic": 2, "ResponseComplete": 3}
+
 MAX_ERRORS = 5
 
 
@@ -194,6 +198,7 @@ def unwrap(value: Any) -> Iterator[dict[str, Any]]:
 class LoadStats:
     records: int = 0
     events: int = 0
+    duplicates: int = 0
     skipped: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -206,6 +211,7 @@ class LoadStats:
         return {
             "records": self.records,
             "events": self.events,
+            "duplicates": self.duplicates,
             "skipped": self.skipped,
         }
 
@@ -260,14 +266,35 @@ def parse_records(path: str, text: str, stats: LoadStats) -> Iterator[Event]:
             stats.error(where, str(e))
 
 
+def dedupe(events: Iterable[Event], stats: LoadStats) -> list[Event]:
+    """Keep one event per auditID, the one from the latest stage.
+
+    The request body is only logged at some stages, so it is carried over
+    when the kept stage has none.
+    """
+    best: dict[str, Event] = {}
+    for ev in events:
+        cur = best.get(ev.audit_id)
+        if cur is None:
+            best[ev.audit_id] = ev
+            continue
+        stats.duplicates += 1
+        newer = STAGE_RANK.get(ev.stage, 0) >= STAGE_RANK.get(cur.stage, 0)
+        keep, other = (ev, cur) if newer else (cur, ev)
+        if keep.request_object is None:
+            keep.request_object = other.request_object
+        best[ev.audit_id] = keep
+    return sorted(best.values(), key=lambda e: (e.time, e.audit_id))
+
+
 def load(paths: Iterable[str], stats: LoadStats | None = None) -> list[Event]:
     stats = stats if stats is not None else LoadStats()
     parsed: list[Event] = []
     for path in paths:
         parsed.extend(parse_records(path, _read_text(path), stats))
-    parsed.sort(key=lambda e: (e.time, e.audit_id))
-    stats.events = len(parsed)
-    return parsed
+    events = dedupe(parsed, stats)
+    stats.events = len(events)
+    return events
 
 
 def between(events: list[Event], since: datetime | None, until: datetime | None) -> list[Event]:

@@ -134,6 +134,19 @@ def test_bad_lines_are_skipped_and_counted(tmp_path):
     assert any("invalid JSON" in e for e in stats.errors)
 
 
+def test_dedupe_keeps_latest_stage_and_body():
+    stats = LoadStats()
+    body = {"kind": "Pod"}
+    a = ev(audit_id="x", stage="RequestReceived", code=0, obj=body)
+    b = ev(audit_id="x", stage="ResponseComplete", code=201)
+    c = ev(audit_id="x", stage="ResponseStarted", code=101)
+    out = events.dedupe([a, b, c], stats)
+    assert len(out) == 1
+    assert out[0].stage == "ResponseComplete"
+    assert out[0].request_object == body
+    assert stats.duplicates == 2
+
+
 def test_between():
     evs = [ev(at=0), ev(at=60), ev(at=120)]
     out = events.between(evs, evs[1].time, evs[2].time)
