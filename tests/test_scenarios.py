@@ -31,6 +31,13 @@ def test_attack_chain_triggers(loaded, rule):
     assert rule in found
 
 
+def test_exec_sessions_not_double_counted(loaded):
+    # each exec is logged at ResponseStarted and ResponseComplete
+    found = rules.run(loaded["attack_chain"], Config())
+    execs = [f for f in found if f.rule in ("KA001", "KA002", "KA003")]
+    assert len(execs) == len({f.audit_ids[0] for f in execs}) == 4
+
+
 def test_morning_before_attack_is_clean(loaded):
     morning = [e for e in loaded["attack_chain"] if e.time.hour < 21]
     assert rules.run(morning, Config()) == []
