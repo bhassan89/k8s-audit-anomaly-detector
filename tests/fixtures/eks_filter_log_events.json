@@ -1,0 +1,33 @@
+{
+  "events": [
+    {
+      "timestamp": 1791579808029,
+      "message": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"48ba80d7-8a23-4283-91bb-4f539432589d\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/legacy/pods\",\"verb\":\"list\",\"user\":{\"username\":\"system:anonymous\",\"groups\":[\"system:unauthenticated\"]},\"sourceIPs\":[\"203.0.113.50\"],\"userAgent\":\"curl/8.7.1\",\"responseStatus\":{\"metadata\":{},\"code\":200},\"requestReceivedTimestamp\":\"2026-10-09T21:03:28.000000Z\",\"stageTimestamp\":\"2026-10-09T21:03:28.029000Z\",\"objectRef\":{\"resource\":\"pods\",\"apiVersion\":\"v1\",\"namespace\":\"legacy\"},\"annotations\":{\"authorization.k8s.io/decision\":\"allow\"}}",
+      "logStreamName": "kube-apiserver-audit-3f6c1e0d9a2b4c7e8f1a2b3c4d5e6f70",
+      "ingestionTime": 1791579809829,
+      "eventId": "15422830004270703943"
+    },
+    {
+      "timestamp": 1791579813018,
+      "message": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"370164d1-e111-4fa8-9f0a-d835415d2480\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/legacy/configmaps/app-env\",\"verb\":\"get\",\"user\":{\"username\":\"system:anonymous\",\"groups\":[\"system:unauthenticated\"]},\"sourceIPs\":[\"203.0.113.50\"],\"userAgent\":\"curl/8.7.1\",\"responseStatus\":{\"metadata\":{},\"code\":200},\"requestReceivedTimestamp\":\"2026-10-09T21:03:33.000000Z\",\"stageTimestamp\":\"2026-10-09T21:03:33.018000Z\",\"objectRef\":{\"resource\":\"configmaps\",\"apiVersion\":\"v1\",\"namespace\":\"legacy\",\"name\":\"app-env\"},\"annotations\":{\"authorization.k8s.io/decision\":\"allow\"}}",
+      "logStreamName": "kube-apiserver-audit-3f6c1e0d9a2b4c7e8f1a2b3c4d5e6f70",
+      "ingestionTime": 1791579814818,
+      "eventId": "8610879576507034879"
+    },
+    {
+      "timestamp": 1791579815005,
+      "message": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"d979a3c0-de74-454e-90f3-e8e7f5d49152\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/version\",\"verb\":\"get\",\"user\":{\"username\":\"system:anonymous\",\"groups\":[\"system:unauthenticated\"]},\"sourceIPs\":[\"203.0.113.50\"],\"userAgent\":\"curl/8.7.1\",\"responseStatus\":{\"metadata\":{},\"code\":200},\"requestReceivedTimestamp\":\"2026-10-09T21:03:35.000000Z\",\"stageTimestamp\":\"2026-10-09T21:03:35.005000Z\",\"annotations\":{\"authorization.k8s.io/decision\":\"allow\"}}",
+      "logStreamName": "kube-apiserver-audit-3f6c1e0d9a2b4c7e8f1a2b3c4d5e6f70",
+      "ingestionTime": 1791579816805,
+      "eventId": "1531439059690666480"
+    },
+    {
+      "timestamp": 1791580280028,
+      "message": "{\"kind\":\"Event\",\"apiVersion\":\"audit.k8s.io/v1\",\"level\":\"Metadata\",\"auditID\":\"b73ccb53-1a68-4c6b-b504-b8354c96c83b\",\"stage\":\"ResponseComplete\",\"requestURI\":\"/api/v1/namespaces/team-a/pods\",\"verb\":\"list\",\"user\":{\"username\":\"alice@example.com\",\"groups\":[\"dev\",\"system:authenticated\"]},\"sourceIPs\":[\"198.51.100.7\"],\"userAgent\":\"kubectl/v1.33.1 (linux/amd64) kubernetes/8adc0f0\",\"responseStatus\":{\"metadata\":{},\"code\":200},\"requestReceivedTimestamp\":\"2026-10-09T21:11:20.000000Z\",\"stageTimestamp\":\"2026-10-09T21:11:20.028000Z\",\"objectRef\":{\"resource\":\"pods\",\"apiVersion\":\"v1\",\"namespace\":\"team-a\"},\"annotations\":{\"authorization.k8s.io/decision\":\"allow\"}}",
+      "logStreamName": "kube-apiserver-audit-3f6c1e0d9a2b4c7e8f1a2b3c4d5e6f70",
+      "ingestionTime": 1791580281828,
+      "eventId": "2986801602829389976"
+    }
+  ],
+  "searchedLogStreams": []
+}
