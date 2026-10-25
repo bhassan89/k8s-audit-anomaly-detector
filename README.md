@@ -27,3 +27,32 @@ control plane logs exported from CloudWatch.
 An exec command that reads a service account token or kubeconfig, or runs
 `curl`, `wget`, `nc`, `nsenter` and similar, raises the exec finding by one
 level.
+
+## Usage
+
+```
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+
+# one log
+k8saudit detect /var/log/kubernetes/audit/audit.log
+
+# several files, gzipped rotations, stdin
+k8saudit detect audit.log audit-2026-10-08.log.gz
+zcat audit-*.log.gz | k8saudit detect -
+```
+
+Output is a table by default, `-o json` for machines. `--fail-on high` exits 3
+if any finding is at or above that severity, so it can gate a pipeline or a
+cron job. `--min-severity` drops findings below a level, `--disable
+KA001,KA004` turns rules off.
+
+Thresholds and scope:
+
+- `--window MIN` sets the burst window (default 5 minutes). The thresholds
+  are 10 secret reads, 5 denied anonymous requests, 10 401s and 20 403s in
+  one window.
+- `--sensitive-namespace NS` (repeatable) replaces the default `kube-system`.
+- `--trust GLOB` (repeatable) adds identities to skip, e.g.
+  `system:serviceaccount:argocd:*`. Control plane identities are trusted by
+  default (`system:kube-controller-manager`, `system:node:*`, kube-system
+  service accounts, `eks:*`); `--no-default-trust` turns that off.
