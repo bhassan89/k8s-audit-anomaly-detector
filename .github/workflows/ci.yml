@@ -20,3 +20,13 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest
+      - name: fixtures are up to date
+        run: |
+          python scripts/make_fixtures.py
+          git diff --exit-code tests/fixtures
+      - name: smoke run over the fixtures
+        run: |
+          k8saudit detect tests/fixtures/benign_day.jsonl --fail-on low
+          set +e
+          k8saudit detect tests/fixtures/attack_chain.jsonl --fail-on high > /dev/null
+          test $? -eq 3
