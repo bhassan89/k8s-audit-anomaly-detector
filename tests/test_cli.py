@@ -52,6 +52,19 @@ def test_json(attack, capsys):
     assert set(f) >= {"rule", "severity", "time", "user", "detail", "audit_ids"}
 
 
+def test_baseline_build_and_detect(fixtures, attack, tmp_path, capsys):
+    out = tmp_path / "baseline.json"
+    assert main(["baseline", "build", str(fixtures / "training.jsonl"), "-o", str(out)]) == 0
+    assert "baseline:" in capsys.readouterr().err
+    assert main(["baseline", "show", str(out)]) == 0
+    assert "alice@example.com" in capsys.readouterr().out
+
+    main(["detect", attack, "--baseline", str(out), "-o", "json"])
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["baseline"]["users"] == 6
+    assert {"AN001", "AN010"} <= {f["rule"] for f in doc["findings"]}
+
+
 def test_since_until(attack, capsys):
     main(["detect", attack, "-o", "json", "--until", "2026-10-09T21:00:00Z"])
     assert json.loads(capsys.readouterr().out)["findings"] == []
@@ -93,6 +106,6 @@ def test_bad_severity():
 def test_rules_and_version(capsys):
     assert main(["rules"]) == 0
     out = capsys.readouterr().out
-    assert "KA001" in out and "KA061" in out
+    assert "KA001" in out and "AN010" in out
     assert main(["version"]) == 0
     assert __version__ in capsys.readouterr().out
