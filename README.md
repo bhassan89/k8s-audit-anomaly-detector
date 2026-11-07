@@ -3,7 +3,8 @@
 `k8saudit` reads Kubernetes API server audit logs and reports exec sessions,
 anonymous access, privileged pods, secret dumps, cluster-admin bindings and
 token minting. It works on files: the JSONL the API server writes, or EKS
-control plane logs exported from CloudWatch.
+control plane logs exported from CloudWatch. It can also learn what each user
+normally does from a clean training window and flag anything new.
 
 ## What it checks
 
@@ -28,23 +29,44 @@ An exec command that reads a service account token or kubeconfig, or runs
 `curl`, `wget`, `nc`, `nsenter` and similar, raises the exec finding by one
 level.
 
+With `--baseline`:
+
+| ID    | Check | Severity |
+|-------|-------|----------|
+| AN001 | user not seen during training | medium |
+| AN002 | first-seen source IP for a user | medium |
+| AN003 | first-seen namespace for a user | low, medium for sensitive namespaces |
+| AN004 | first-seen verb + resource for a user | low, medium for secrets, exec, bindings, tokens |
+| AN010 | request count in a time bucket far above the user's normal rate | medium, high at twice the threshold |
+
+`k8saudit rules` prints the same list.
+
 ## Usage
 
 ```
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 
-# one log
+# rules only
 k8saudit detect /var/log/kubernetes/audit/audit.log
 
 # several files, gzipped rotations, stdin
 k8saudit detect audit.log audit-2026-10-08.log.gz
 zcat audit-*.log.gz | k8saudit detect -
+
+# learn a week of normal behaviour, then check today against it
+k8saudit baseline build audit-week.log -o baseline.json
+k8saudit baseline show baseline.json
+k8saudit detect audit-today.log --baseline baseline.json
+
+# one log, split into training and detection windows
+k8saudit baseline build audit.log --until 2026-10-08T00:00:00Z -o baseline.json
+k8saudit detect audit.log --since 2026-10-08T00:00:00Z -b baseline.json
 ```
 
 Output is a table by default, `-o json` for machines. `--fail-on high` exits 3
 if any finding is at or above that severity, so it can gate a pipeline or a
 cron job. `--min-severity` drops findings below a level, `--disable
-KA001,KA004` turns rules off.
+KA001,AN003` turns rules off.
 
 Thresholds and scope:
 
