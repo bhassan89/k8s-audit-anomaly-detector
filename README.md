@@ -78,3 +78,22 @@ Thresholds and scope:
   `system:serviceaccount:argocd:*`. Control plane identities are trusted by
   default (`system:kube-controller-manager`, `system:node:*`, kube-system
   service accounts, `eks:*`); `--no-default-trust` turns that off.
+
+### EKS
+
+Turn on the `audit` control plane log type. The logs go to the CloudWatch
+group `/aws/eks/<cluster>/cluster`, streams `kube-apiserver-audit-*`. Export
+them any way that keeps one JSON object per line with the event in
+`message`, for example:
+
+```
+aws logs filter-log-events \
+  --log-group-name /aws/eks/prod/cluster \
+  --log-stream-name-prefix kube-apiserver-audit \
+  --start-time $(date -d '-1 day' +%s000) \
+  --output json > audit-eks.json
+k8saudit detect audit-eks.json
+```
+
+Both the `filter-log-events` document and line-per-event exports (Firehose,
+`aws logs tail --format json`, S3 exports) are recognised.
