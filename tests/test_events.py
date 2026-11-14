@@ -151,3 +151,17 @@ def test_between():
     evs = [ev(at=0), ev(at=60), ev(at=120)]
     out = events.between(evs, evs[1].time, evs[2].time)
     assert out == [evs[1]]
+
+
+def test_eks_fixtures(fixtures):
+    stats = LoadStats()
+    evs = events.load(
+        [str(fixtures / "eks_cloudwatch.jsonl"), str(fixtures / "eks_filter_log_events.json")],
+        stats,
+    )
+    assert stats.skipped == 0
+    # two exec sessions are logged at two stages each, and the
+    # filter-log-events file repeats four of the same events
+    assert stats.duplicates == 2 + 4
+    assert len(evs) == 10
+    assert any(e.subresource == "exec" for e in evs)
