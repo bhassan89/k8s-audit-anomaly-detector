@@ -1,0 +1,92 @@
+# Example audit policy for k8saudit.
+#
+# Self-managed control plane: save as /etc/kubernetes/audit-policy.yaml and
+# start kube-apiserver with
+#
+#   --audit-policy-file=/etc/kubernetes/audit-policy.yaml
+#   --audit-log-path=/var/log/kubernetes/audit/audit.log
+#   --audit-log-maxage=30 --audit-log-maxbackup=10 --audit-log-maxsize=200
+#
+# (kubeadm: mount both paths into the static pod via extraVolumes.)
+#
+# EKS and other managed control planes use the provider's fixed policy; this
+# file does not apply there. See the README for what that means for
+# detection coverage.
+#
+# Rules are evaluated in order and the first match wins.
+apiVersion: audit.k8s.io/v1
+kind: Policy
+# RequestReceived duplicates every event without adding anything k8saudit
+# uses. ResponseStarted is kept: it is the only stage logged while a
+# long-running exec or watch is still open.
+omitStages:
+  - RequestReceived
+rules:
+  # High-volume, low-value traffic.
+  - level: None
+    users: ["system:kube-proxy"]
+    verbs: ["watch"]
+    resources:
+      - group: ""
+        resources: ["endpoints", "services", "services/status"]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: ["get"]
+    resources:
+      - group: ""
+        resources: ["nodes", "nodes/status"]
+  - level: None
+    users: ["system:kube-controller-manager", "system:kube-scheduler"]
+    verbs: ["get", "update"]
+    namespaces: ["kube-system"]
+    resources:
+      - group: "coordination.k8s.io"
+        resources: ["leases"]
+  - level: None
+    resources:
+      - group: ""
+        resources: ["events"]
+  # Health checks: keep anonymous ones at Metadata so KA010 can tell a
+  # public path from a real anonymous grant; drop everything else.
+  - level: None
+    userGroups: ["system:authenticated"]
+    nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/version"]
+
+  # Never log bodies of secrets, configmaps or token reviews: the body is
+  # the secret. Metadata still records who read what (KA030, KA031).
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets", "configmaps"]
+      - group: "authentication.k8s.io"
+        resources: ["tokenreviews"]
+
+  # exec/attach/portforward: the command is in the request URI, so
+  # Metadata is enough (KA001-KA004).
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["pods/exec", "pods/attach", "pods/portforward", "nodes/proxy"]
+
+  # Bodies needed for detection.
+  #   pods and controllers: securityContext, host namespaces, hostPath (KA020)
+  #   bindings: roleRef and subjects (KA040, KA041)
+  #   serviceaccounts/token: audience and expiry (KA050)
+  - level: Request
+    verbs: ["create", "update", "patch"]
+    resources:
+      - group: ""
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+          - replicationcontrollers
+          - serviceaccounts/token
+      - group: "apps"
+        resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+      - group: "batch"
+        resources: ["jobs", "cronjobs"]
+      - group: "rbac.authorization.k8s.io"
+        resources: ["clusterrolebindings", "rolebindings", "clusterroles", "roles"]
+
+  # Everything else: who, what, when, from where, and the response code.
+  - level: Metadata
