@@ -89,6 +89,8 @@ class Finding:
     def add(self, ev: Event) -> None:
         self.count += 1
         self.end_time = ev.time
+        if ev.namespace != self.namespace:
+            self.namespace = ""
         if len(self.audit_ids) < MAX_AUDIT_IDS:
             self.audit_ids.append(ev.audit_id)
 
